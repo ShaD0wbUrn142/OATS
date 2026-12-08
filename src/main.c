@@ -1,28 +1,39 @@
 #include <stdio.h>
-#include <stdlib.h>
+#include <string.h>
 
 int main(int argc, char *argv[])
 {
     printf("Hello, World!\n");
 
     // Check if the user provided enough arguments
-    if (argc < 1)
+    if (argc < 2)
     {
-        printf("Usage: %s <tool>\n", argv[0]);
+        printf("Usage: %s <tool> <other....>\n", argv[0]);
         return 1;
     }
 
     // argv[0] = program name
     // argv[1] = sub command
-    char *tool = argv[1];
 
-    if (tool == "wallpaper")
+    if (strcmp(argv[1], "wallpaper") == 0)
     {
         printf("User chose wallpaper command\n");
+        printf("Still in development\n");
+    }
+    else if (strcmp(argv[1], "help") == 0)
+    {
+        printf("User chose help command\n");
+        printf("Still in development\n");
+    }
+    else if (strcmp(argv[1], "systeminfo") == 0) // need to implement alieases
+    {
+        printf("User chose systeminfo command\n");
+        printf("Still in development\n");
     }
     else
     {
-        printf("User chose some other command\n");
+        fprintf(stderr, "Unknown command: %s\n", argv[1]);
+        return 1;
     }
 
     return 0;
