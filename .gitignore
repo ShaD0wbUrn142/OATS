@@ -1,0 +1,11 @@
+# Compiled executables
+*.exe
+
+# Object files
+*.o
+
+# Debug files
+*.pdb
+
+# Build directories
+build/
