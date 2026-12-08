@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "tools/wallpaper.h"
+
 int main(int argc, char *argv[])
 {
     printf("Hello, World!\n");
@@ -17,8 +19,7 @@ int main(int argc, char *argv[])
 
     if (strcmp(argv[1], "wallpaper") == 0)
     {
-        printf("User chose wallpaper command\n");
-        printf("Still in development\n");
+        return wallpaper_tool(argc - 1, argv + 1);
     }
     else if (strcmp(argv[1], "help") == 0)
     {
@@ -36,7 +37,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    return 0;
+    return 1;
 }
 
 // root command: oats
