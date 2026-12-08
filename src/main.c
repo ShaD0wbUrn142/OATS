@@ -10,7 +10,7 @@ int main(int argc, char *argv[])
     // Check if the user provided enough arguments
     if (argc < 2)
     {
-        printf("Usage: %s <tool> <other....>\n", argv[0]);
+        printf("Usage: %s <tool> <action> <required-argument> [--optional-flag]\n", argv[0]);
         return 1;
     }
 
