@@ -29,7 +29,7 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
     {
         // Get the file type
         char full_path[1024];
-        snprintf(full_path, sizeof(full_path), "%s/%s", folder_path, entry->d_name);
+        snprintf(full_path, sizeof(full_path), "%s\\%s", folder_path, entry->d_name);
         const char *dot = strrchr(entry->d_name, '.');
         if (dot == NULL)
         {
@@ -45,15 +45,16 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
         // Check if current file is of an image type, print its name
         for (int i = 0; i < num_ext; i++)
         {
-            if ((strcasecmp(dot, allowed_extensions[i]) == 0) && (strcmp(entry->d_name, excluded_file) != 0))
+            if ((strcasecmp(dot, allowed_extensions[i]) == 0) && (strcmp(full_path, excluded_file) != 0))
             {
-                printf("%s\n", entry->d_name);
+                printf("File name: %s\n", entry->d_name);
                 break;
             }
         }
     }
 
-    char *me = "Hi there?";
+    char *me = "Random Path to Image is here";
+    printf("Excluded files: %s\n", excluded_file);
     strcpy(result, me); // result becomes rand_image_path!!
 
     if (closedir(dir) == -1)
