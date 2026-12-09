@@ -1,21 +1,50 @@
 #include <stdio.h>
 #include <string.h>
+#include <dirent.h>
 #include <getopt.h>
 #include <windows.h>
 
 #include "wallpaper.h"
 
+// Pass in folder path+excluded files
+// Return randomly selected image
+int getImgFolder(const char *folder_path, const char *excluded_file)
+{
+    (void)excluded_file;
+    // While learning C
+    // Open folder path
+    // print file names for now
+    DIR *dir = opendir(folder_path);
+    if (dir == NULL)
+    {
+        fprintf(stderr, "Directory is null. Error: %lu\n", GetLastError());
+        return 1;
+    }
+
+    struct dirent *entry;
+
+    while ((entry = readdir(dir)) != NULL)
+    {
+        printf("%s\n", entry->d_name);
+    }
+
+    if (closedir(dir) == -1)
+    {
+        fprintf(stderr, "Close DIR failed. Error: %lu\n", GetLastError());
+        return 1;
+    }
+
+    return 0;
+}
+
 int wallpaper_tool(int argc, char *argv[])
 {
     printf("User chose wallpaper command\n");
-    printf("Still in development\n");
-
     static struct option long_options[] = {
         {"exclude", required_argument, 0, 'e'},
         {0, 0, 0, 0}};
 
     int opt;
-
     // Skip the action and path arguments
     optind = 3;
 
@@ -37,7 +66,6 @@ int wallpaper_tool(int argc, char *argv[])
 
     // Get absolute path
     wchar_t fullPath[MAX_PATH];
-
     // don't need to convert any path if path isn't needed
     if (strcmp(argv[1], "default") == 1)
     {
@@ -57,7 +85,6 @@ int wallpaper_tool(int argc, char *argv[])
             fprintf(stderr, "Failed to convert path. Error: %lu\n", GetLastError());
             return 1;
         }
-
         DWORD len = GetFullPathNameW(widePath, MAX_PATH, fullPath, NULL);
         if (len == 0 || len >= MAX_PATH)
         {
@@ -69,10 +96,33 @@ int wallpaper_tool(int argc, char *argv[])
     // Random file
     if (strcmp(argv[1], "random") == 0)
     {
+        const char *excluded_image = NULL;
+        (void)excluded_image;
         if (opt == 'e')
         {
-            // exclude file
+            // oats wallpaper random "path/to/folder" --exclude "wallpaper.jpg"
         }
+        wchar_t image_path = getImgFolder(argv[2], excluded_image);
+        (void)image_path;
+
+        /*
+        BOOL success = SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            (PVOID)excluded_image,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+
+        if (success)
+        {
+            printf("Go check that new wallpaper!\n");
+            return 0;
+        }
+        else
+        {
+            fprintf(stderr, "Failed to update wallpaper. Error code: %lu\n", GetLastError());
+            return 1;
+        }
+            */
     }
     // set to specific file
     else if (strcmp(argv[1], "set") == 0)
