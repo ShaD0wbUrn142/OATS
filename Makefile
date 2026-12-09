@@ -1,7 +1,7 @@
 
 CC = gcc
 
-CFLAGS = -Wall -Wextra -std=c11 -I src
+CFLAGS = -Wall -Wextra -std=c11 -I src -Wpedantic -fdiagnostics-color=always -fdiagnostics-show-caret
 
 SRC = src/main.c \
       src/tools/wallpaper.c \

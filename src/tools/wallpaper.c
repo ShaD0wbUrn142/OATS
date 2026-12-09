@@ -1,7 +1,9 @@
 #include <stdio.h>
-#include "wallpaper.h"
+#include <string.h>
 #include <getopt.h>
 #include <windows.h>
+
+#include "wallpaper.h"
 
 int wallpaper_tool(int argc, char *argv[])
 {
@@ -33,14 +35,35 @@ int wallpaper_tool(int argc, char *argv[])
     printf("Action: %s\n", argv[1]);
     printf("Path: %s\n", argv[2]);
 
-    const wchar_t *imagePath;
+    // Get absolute path
+    wchar_t fullPath[MAX_PATH];
 
-    // Converts "path/to/image.jpg" -> "C:\current\dir\path\to\image.jpg"
-    DWORD len = GetFullPathNameW(argv[2], MAX_PATH, imagePath, NULL);
-    if (len == 0 || len >= MAX_PATH)
+    // don't need to convert any path if path isn't needed
+    if (strcmp(argv[1], "default") == 1)
     {
-        fwprintf(stderr, L"Invalid path. Error code: %lu\n", GetLastError());
-        return 1;
+        // Convert UTF-8 path to UTF-16
+        wchar_t widePath[MAX_PATH];
+
+        int converted = MultiByteToWideChar(
+            CP_UTF8,
+            MB_ERR_INVALID_CHARS,
+            argv[2],
+            -1,
+            widePath,
+            MAX_PATH);
+
+        if (converted == 0)
+        {
+            fprintf(stderr, "Failed to convert path. Error: %lu\n", GetLastError());
+            return 1;
+        }
+
+        DWORD len = GetFullPathNameW(widePath, MAX_PATH, fullPath, NULL);
+        if (len == 0 || len >= MAX_PATH)
+        {
+            fwprintf(stderr, L"Invalid path. Error code: %lu\n", GetLastError());
+            return 1;
+        }
     }
 
     // Random file
@@ -52,17 +75,39 @@ int wallpaper_tool(int argc, char *argv[])
         }
     }
     // set to specific file
-    else if (strcmp(argv[1], "is") == 0)
+    else if (strcmp(argv[1], "set") == 0)
     {
         BOOL success = SystemParametersInfoW(
             SPI_SETDESKWALLPAPER,
             0,
-            (PVOID)imagePath,
+            (PVOID)fullPath,
             SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
 
         if (success)
         {
             printf("Go check that new wallpaper!\n");
+            return 0;
+        }
+        else
+        {
+            fprintf(stderr, "Failed to update wallpaper. Error code: %lu\n", GetLastError());
+            return 1;
+        }
+    }
+    // default to windows wallpaper
+    else if (strcmp(argv[1], "default") == 0)
+    {
+        wchar_t default_wallpaper[] = L"C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg";
+
+        BOOL success = SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            default_wallpaper, // default
+            SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
+
+        if (success)
+        {
+            printf("Wallpaper has been set to default.\n");
             return 0;
         }
         else
@@ -83,7 +128,8 @@ int wallpaper_tool(int argc, char *argv[])
 // exmaple commands
 // oats wallpaper random "path/to/folder"
 // oats wp random "path/to/folder"
-// oats wallpaper is "path/to/image"
+// oats wallpaper set "path/to/image"
+// oats wallpaper is -> outputs current wallpaper file path
 // oats wallpaper random "path/to/folder" --exclude "wallpaper.jpg"
 
 // return wallpaper_tool(argc - 1, argv + 1);
