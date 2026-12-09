@@ -11,9 +11,10 @@
 int getImgFolder(const char *folder_path, const char *excluded_file)
 {
     (void)excluded_file;
+
     // While learning C
     // Open folder path
-    // print file names for now
+    // print only image file names
     DIR *dir = opendir(folder_path);
     if (dir == NULL)
     {
@@ -23,9 +24,30 @@ int getImgFolder(const char *folder_path, const char *excluded_file)
 
     struct dirent *entry;
 
+    // List of accepted file types
+    const char *extensions[] = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"};
+    int num_ext = sizeof(extensions) / sizeof(extensions[0]);
+
     while ((entry = readdir(dir)) != NULL)
     {
-        printf("%s\n", entry->d_name);
+        // Get the file type
+        char full_path[1024];
+        snprintf(full_path, sizeof(full_path), "%s/%s", folder_path, entry->d_name);
+        const char *dot = strrchr(entry->d_name, '.');
+        if (dot == NULL)
+        {
+            continue;
+        }
+
+        // Check if current file is of an image type
+        for (int i = 0; i < num_ext; i++)
+        {
+            if (strcasecmp(dot, extensions[i]) == 0)
+            {
+                printf("%s\n", entry->d_name);
+                break;
+            }
+        }
     }
 
     if (closedir(dir) == -1)
