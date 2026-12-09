@@ -6,15 +6,13 @@
 
 #include "wallpaper.h"
 
-// Pass in folder path+excluded files
+// Pass in folder path+excluded file
 // Return randomly selected image
-int getImgFolder(const char *folder_path, const char *excluded_file)
+int getImgFile(const char *folder_path, const char *excluded_file, char *result, size_t result_size)
 {
-    (void)excluded_file;
+    (void)result_size;
 
-    // While learning C
-    // Open folder path
-    // print only image file names
+    // Check if directory exists and isn't empty
     DIR *dir = opendir(folder_path);
     if (dir == NULL)
     {
@@ -22,12 +20,11 @@ int getImgFolder(const char *folder_path, const char *excluded_file)
         return 1;
     }
 
+    const char *allowed_extensions[] = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"};
+    int num_ext = sizeof(allowed_extensions) / sizeof(allowed_extensions[0]);
+
+    // Loop through entries
     struct dirent *entry;
-
-    // List of accepted file types
-    const char *extensions[] = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"};
-    int num_ext = sizeof(extensions) / sizeof(extensions[0]);
-
     while ((entry = readdir(dir)) != NULL)
     {
         // Get the file type
@@ -39,16 +36,25 @@ int getImgFolder(const char *folder_path, const char *excluded_file)
             continue;
         }
 
-        // Check if current file is of an image type
+        // Instead of print file names, need to
+        // Add all files to an array
+        // select a random number
+        // number represents index in array
+        // return path of array
+
+        // Check if current file is of an image type, print its name
         for (int i = 0; i < num_ext; i++)
         {
-            if (strcasecmp(dot, extensions[i]) == 0)
+            if ((strcasecmp(dot, allowed_extensions[i]) == 0) && (strcmp(entry->d_name, excluded_file) != 0))
             {
                 printf("%s\n", entry->d_name);
                 break;
             }
         }
     }
+
+    char *me = "Hi there?";
+    strcpy(result, me); // result becomes rand_image_path!!
 
     if (closedir(dir) == -1)
     {
@@ -65,6 +71,7 @@ int wallpaper_tool(int argc, char *argv[])
     static struct option long_options[] = {
         {"exclude", required_argument, 0, 'e'},
         {0, 0, 0, 0}};
+    const char *excluded_image = NULL;
 
     int opt;
     // Skip the action and path arguments
@@ -75,7 +82,7 @@ int wallpaper_tool(int argc, char *argv[])
         switch (opt)
         {
         case 'e':
-            printf("Exclude: %s\n", optarg);
+            excluded_image = optarg;
             break;
 
         default:
@@ -86,9 +93,8 @@ int wallpaper_tool(int argc, char *argv[])
     printf("Action: %s\n", argv[1]);
     printf("Path: %s\n", argv[2]);
 
-    // Get absolute path
-    wchar_t fullPath[MAX_PATH];
-    // don't need to convert any path if path isn't needed
+    wchar_t image_path[MAX_PATH];
+
     if (strcmp(argv[1], "default") == 1)
     {
         // Convert UTF-8 path to UTF-16
@@ -107,7 +113,7 @@ int wallpaper_tool(int argc, char *argv[])
             fprintf(stderr, "Failed to convert path. Error: %lu\n", GetLastError());
             return 1;
         }
-        DWORD len = GetFullPathNameW(widePath, MAX_PATH, fullPath, NULL);
+        DWORD len = GetFullPathNameW(widePath, MAX_PATH, image_path, NULL);
         if (len == 0 || len >= MAX_PATH)
         {
             fwprintf(stderr, L"Invalid path. Error code: %lu\n", GetLastError());
@@ -118,25 +124,28 @@ int wallpaper_tool(int argc, char *argv[])
     // Random file
     if (strcmp(argv[1], "random") == 0)
     {
-        const char *excluded_image = NULL;
-        (void)excluded_image;
         if (opt == 'e')
         {
             // oats wallpaper random "path/to/folder" --exclude "wallpaper.jpg"
         }
-        wchar_t image_path = getImgFolder(argv[2], excluded_image);
-        (void)image_path;
+        char rand_image_path[MAX_PATH];
+        int rand_image = getImgFile(argv[2], excluded_image, rand_image_path, sizeof(rand_image_path));
+
+        if (rand_image >= 0)
+        {
+            printf("Image Path: %s\n", rand_image_path); // currently prints hi there? as intended!!!
+        }
 
         /*
         BOOL success = SystemParametersInfoW(
             SPI_SETDESKWALLPAPER,
             0,
-            (PVOID)excluded_image,
+            (PVOID)rand_image,
             SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
 
         if (success)
         {
-            printf("Go check that new wallpaper!\n");
+            printf("Chose a random wallpaper!\n");
             return 0;
         }
         else
@@ -144,7 +153,7 @@ int wallpaper_tool(int argc, char *argv[])
             fprintf(stderr, "Failed to update wallpaper. Error code: %lu\n", GetLastError());
             return 1;
         }
-            */
+        */
     }
     // set to specific file
     else if (strcmp(argv[1], "set") == 0)
@@ -152,7 +161,7 @@ int wallpaper_tool(int argc, char *argv[])
         BOOL success = SystemParametersInfoW(
             SPI_SETDESKWALLPAPER,
             0,
-            (PVOID)fullPath,
+            (PVOID)image_path,
             SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
 
         if (success)
