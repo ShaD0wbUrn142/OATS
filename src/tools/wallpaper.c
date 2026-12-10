@@ -6,6 +6,9 @@
 
 #include "wallpaper.h"
 
+#define PROGRAM_NAME "oats wallpaper"
+void usage(void);
+
 // Pass in folder path+excluded file
 // Return randomly selected image
 int getImgFile(const char *folder_path, const char *excluded_file, char *result, size_t result_size)
@@ -66,9 +69,38 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
     return 0;
 }
 
+// Converts paths correctly for windows
+int convertPath(wchar_t *image_path, const char *input_path)
+{
+    // Convert UTF-8 path to UTF-16
+    wchar_t widePath[MAX_PATH];
+
+    int converted = MultiByteToWideChar(
+        CP_UTF8,
+        MB_ERR_INVALID_CHARS,
+        input_path,
+        -1,
+        widePath,
+        MAX_PATH);
+
+    if (converted == 0)
+    {
+        fprintf(stderr, "Failed to convert path. Error: %lu\n", GetLastError());
+        return 1;
+    }
+    DWORD len = GetFullPathNameW(widePath, MAX_PATH, image_path, NULL);
+    if (len == 0 || len >= MAX_PATH)
+    {
+        fwprintf(stderr, L"Invalid path. Error code: %lu\n", GetLastError());
+        return 1;
+    }
+
+    return 0;
+}
+
+// Main method for wallpaper
 int wallpaper_tool(int argc, char *argv[])
 {
-    printf("User chose wallpaper command\n");
     static struct option long_options[] = {
         {"exclude", required_argument, 0, 'e'},
         {0, 0, 0, 0}};
@@ -91,36 +123,7 @@ int wallpaper_tool(int argc, char *argv[])
         }
     }
 
-    printf("Action: %s\n", argv[1]);
-    printf("Path: %s\n", argv[2]);
-
     wchar_t image_path[MAX_PATH];
-
-    if (strcmp(argv[1], "default") == 1)
-    {
-        // Convert UTF-8 path to UTF-16
-        wchar_t widePath[MAX_PATH];
-
-        int converted = MultiByteToWideChar(
-            CP_UTF8,
-            MB_ERR_INVALID_CHARS,
-            argv[2],
-            -1,
-            widePath,
-            MAX_PATH);
-
-        if (converted == 0)
-        {
-            fprintf(stderr, "Failed to convert path. Error: %lu\n", GetLastError());
-            return 1;
-        }
-        DWORD len = GetFullPathNameW(widePath, MAX_PATH, image_path, NULL);
-        if (len == 0 || len >= MAX_PATH)
-        {
-            fwprintf(stderr, L"Invalid path. Error code: %lu\n", GetLastError());
-            return 1;
-        }
-    }
 
     // Random file
     if (strcmp(argv[1], "random") == 0)
@@ -159,6 +162,12 @@ int wallpaper_tool(int argc, char *argv[])
     // set to specific file
     else if (strcmp(argv[1], "set") == 0)
     {
+        int conversion_result = convertPath(image_path, argv[2]);
+        if (conversion_result != 0)
+        {
+            return conversion_result;
+        }
+
         BOOL success = SystemParametersInfoW(
             SPI_SETDESKWALLPAPER,
             0,
@@ -198,6 +207,11 @@ int wallpaper_tool(int argc, char *argv[])
             return 1;
         }
     }
+    else if (strcmp(argv[1], "help") == 0 || strcmp(argv[1], "-h") == 0)
+    {
+        printf("How to use:\n");
+        usage();
+    }
     else
     {
         fprintf(stderr, "Unknown command: %s\n", argv[1]);
@@ -205,6 +219,32 @@ int wallpaper_tool(int argc, char *argv[])
     }
 
     return 0;
+}
+
+// Prints usage instructions and exits the program.
+void usage()
+{
+    printf("Usage: %s [wallpaper] [option | flags] [path] [flags] [other]\n", PROGRAM_NAME);
+    fputs("Perform actions on target files.\n\n", stdout);
+
+    fputs("Options:\n", stdout);
+    fputs("  random,               set a random wallpaper\n", stdout);
+    fputs("  set,                  set a wallpaper\n", stdout);
+    fputs("  is,                   display path of current wallpaper\n", stdout);
+    fputs("  -h, --help            display this help and exit\n", stdout);
+    fputs("  -v, --version         output version information and exit\n", stdout);
+
+    fputs("Path:\n", stdout);
+    fputs("  Folder,               \"C:\\path\\to\\folder\"\n", stdout);
+    fputs("  File,                 \"C:\\path\\to\\skip.jpg\"\n", stdout);
+
+    fputs("Flags:\n", stdout);
+    fputs("  -e, --exclude=FILE    skip FILE during processing\n", stdout);
+
+    fputs("\nExamples:\n"
+          "  oats random \"C:\\path\\to\\folder\" -e \"C:\\path\\to\\skip.jpg\"\n",
+          stdout);
+    exit(0);
 }
 
 // exmaple commands
