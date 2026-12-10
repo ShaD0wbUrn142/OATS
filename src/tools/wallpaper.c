@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
 #include <getopt.h>
@@ -14,6 +15,8 @@ void usage(void);
 int getImgFile(const char *folder_path, const char *excluded_file, char *result, size_t result_size)
 {
     (void)result_size;
+
+    // INIT memory allocation
 
     // Check if directory exists and isn't empty
     DIR *dir = opendir(folder_path);
@@ -39,27 +42,27 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
             continue;
         }
 
-        // Instead of print file names, need to
-        // Add all files to an array
-        // select a random number
-        // number represents index in array
-        // return path of array
-
         // Check if current file is of an image type, print its name
         for (int i = 0; i < num_ext; i++)
         {
             if ((strcasecmp(dot, allowed_extensions[i]) == 0) && (strcmp(full_path, excluded_file) != 0))
             {
-                printf("File name: %s\n", entry->d_name);
+                // Add full_path to memory allocation array
+                // Allow for more memory when array grows
+                printf("Full path: %s\n", full_path); // we want to store full_path into the array
                 break;
             }
         }
     }
 
+    // From array choose random index
+    // return path
+
     char *me = "Random Path to Image is here";
     printf("Excluded files: %s\n", excluded_file);
     strcpy(result, me); // result becomes rand_image_path!!
 
+    // Close dir and free memory
     if (closedir(dir) == -1)
     {
         fprintf(stderr, "Close DIR failed. Error: %lu\n", GetLastError());
@@ -224,7 +227,7 @@ int wallpaper_tool(int argc, char *argv[])
 // Prints usage instructions and exits the program.
 void usage()
 {
-    printf("Usage: %s [wallpaper] [option | flags] [path] [flags] [other]\n", PROGRAM_NAME);
+    printf("Usage: %s [wallpaper] [option] [path] [flags] [other]\n", PROGRAM_NAME);
     fputs("Perform actions on target files.\n\n", stdout);
 
     fputs("Options:\n", stdout);
