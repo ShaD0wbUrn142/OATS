@@ -19,6 +19,11 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
     char **path_arr = NULL;
     size_t count = 0;
 
+    if (!excluded_file)
+    {
+        excluded_file = "Nothing to exclude";
+    }
+
     // Check if directory exists and isn't empty
     DIR *dir = opendir(folder_path);
     if (dir == NULL)
@@ -88,6 +93,7 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
         printf("No images found.\n");
         return 1;
     }
+    printf("Images Found:. %lli\n", count);
 
     // From array choose random index
     size_t length = count;
