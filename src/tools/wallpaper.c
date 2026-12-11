@@ -4,10 +4,12 @@
 #include <dirent.h>
 #include <getopt.h>
 #include <windows.h>
+#include <time.h>
 
 #include "wallpaper.h"
 
 #define PROGRAM_NAME "oats wallpaper"
+#define MIN_RAND_PATHS 2
 void usage(void);
 
 // Pass in folder path+excluded file
@@ -15,8 +17,15 @@ void usage(void);
 int getImgFile(const char *folder_path, const char *excluded_file, char *result, size_t result_size)
 {
     (void)result_size;
-
     // INIT memory allocation
+    size_t min_paths = MIN_RAND_PATHS;
+    char **path_arr = malloc(min_paths * sizeof(char *)); // are we storing pointers to the paths? idk
+    size_t count = 0;
+
+    if (path_arr == NULL)
+    {
+        return 1;
+    }
 
     // Check if directory exists and isn't empty
     DIR *dir = opendir(folder_path);
@@ -48,19 +57,47 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
             if ((strcasecmp(dot, allowed_extensions[i]) == 0) && (strcmp(full_path, excluded_file) != 0))
             {
                 // Add full_path to memory allocation array
-                // Allow for more memory when array grows
-                printf("Full path: %s\n", full_path); // we want to store full_path into the array
+                if (count >= 2)
+                {
+                    char **tmp = realloc(path_arr, count * sizeof(char *));
+
+                    if (tmp == NULL)
+                    {
+                        // Handle out-of-memory error; arr is still valid here
+                        printf("Allocation Failed");
+                        free(path_arr);
+                        return 0;
+                    }
+                    else
+                    {
+                        path_arr = tmp;              // update path array with new mem alloc
+                        path_arr[count] = full_path; // add new path to array
+                        printf("Full path: %s\n", path_arr[count]);
+                        printf("Count: %lld\n", count);
+                        count++; // update count
+                    }
+                }
+                else
+                {
+                    path_arr[count] = full_path;
+                    printf("Full path: %s\n", path_arr[count]);
+                    printf("Count: %lld\n", count);
+                    count++;
+                }
                 break;
             }
         }
     }
 
     // From array choose random index
-    // return path
+    size_t length = sizeof(path_arr) / sizeof(path_arr);
+    size_t random_index = rand() % length;
 
-    char *me = "Random Path to Image is here";
+    // return path
+    char *rand_path = path_arr[random_index];
+    printf("Random Image Path: %s\n", rand_path);
     printf("Excluded files: %s\n", excluded_file);
-    strcpy(result, me); // result becomes rand_image_path!!
+    strcpy(result, rand_path); // result becomes rand_image_path!!
 
     // Close dir and free memory
     if (closedir(dir) == -1)
@@ -68,6 +105,7 @@ int getImgFile(const char *folder_path, const char *excluded_file, char *result,
         fprintf(stderr, "Close DIR failed. Error: %lu\n", GetLastError());
         return 1;
     }
+    free(path_arr);
 
     return 0;
 }
@@ -104,6 +142,8 @@ int convertPath(wchar_t *image_path, const char *input_path)
 // Main method for wallpaper
 int wallpaper_tool(int argc, char *argv[])
 {
+    srand((unsigned int)time(NULL)); // need to check if this can stay here or HAS to go in main.c?
+
     static struct option long_options[] = {
         {"exclude", required_argument, 0, 'e'},
         {0, 0, 0, 0}};
@@ -159,8 +199,7 @@ int wallpaper_tool(int argc, char *argv[])
         {
             fprintf(stderr, "Failed to update wallpaper. Error code: %lu\n", GetLastError());
             return 1;
-        }
-        */
+        }*/
     }
     // set to specific file
     else if (strcmp(argv[1], "set") == 0)
